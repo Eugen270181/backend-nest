@@ -22,8 +22,8 @@ export const routerPaths = {
   docs: '/docs',
 };
 
-export const escapeRegex = (s: string) =>
-  s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// export const escapeRegex = (s: string) =>
+//   s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 //экранирование спецсимволов для ILIKE: % и _ (и сам \) в поисковой строке
 //должны искаться как обычные символы, иначе searchNameTerm=% вернёт всё подряд
