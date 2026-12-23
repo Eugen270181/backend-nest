@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { UsersController } from './api/users.controller';
 import { AuthController } from './api/auth.controller';
@@ -50,6 +51,7 @@ import { SessionsQueryRepository } from './infrastructure/query/sessions.query-r
 import { LogoutUserUseCase } from './application/usecases/logout-user.usecase';
 import { UserAccountsConfig } from './user-accounts.config';
 import { CoreConfig } from '../../core/core.config';
+import { UserOrmEntity } from './infrastructure/user.orm-entity';
 
 const services = [AuthValidationService, UserValidationService, CryptoService];
 const configs = [UserAccountsConfig];
@@ -97,6 +99,7 @@ const commandHandlers = [
 @Module({
   imports: [
     CqrsModule,
+    TypeOrmModule.forFeature([UserOrmEntity]),
     //если в системе несколько токенов (например, access и refresh) с разными опциями (время жизни, секрет)
     //можно переопределить опции при вызове метода jwt.service.sign
     //или написать свой tokens сервис (адаптер), где эти опции будут уже учтены

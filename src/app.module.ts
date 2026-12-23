@@ -34,7 +34,7 @@ import { join } from 'path';
       useFactory: (coreConfig: CoreConfig) => ({
         type: 'postgres' as const,
         url: coreConfig.postgresURI,
-        // autoLoadEntities: true,
+        autoLoadEntities: true,
         // synchronize: true,
         // logging: true,
       }),
