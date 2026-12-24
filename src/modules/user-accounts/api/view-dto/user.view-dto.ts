@@ -4,14 +4,17 @@ export class UserViewDto {
   email: string;
   createdAt: Date;
 
-  //маппер принимает строку таблицы users (snake_case)
-  static mapRowToView(row: any): UserViewDto {
+  static mapToView(user: {
+    id: string;
+    login: string;
+    email: string;
+    createdAt: Date;
+  }): UserViewDto {
     const dto = new UserViewDto();
-
-    dto.id = row.id;
-    dto.login = row.login;
-    dto.email = row.email;
-    dto.createdAt = row.created_at;
+    dto.id = user.id;
+    dto.login = user.login;
+    dto.email = user.email;
+    dto.createdAt = user.createdAt;
 
     return dto;
   }

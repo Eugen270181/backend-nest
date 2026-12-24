@@ -1,3 +1,5 @@
+import { UserOrmEntity } from '../../user.orm-entity';
+
 export class UserExternalViewDto {
   id: string;
   login: string;
@@ -6,17 +8,12 @@ export class UserExternalViewDto {
   // firstName: string;
   // lastName: string | null;
 
-  //маппер принимает строку таблицы users (snake_case)
-  static mapRowToView(row: any): UserExternalViewDto {
+  static mapToView(user: UserOrmEntity): UserExternalViewDto {
     const dto = new UserExternalViewDto();
-
-    dto.email = row.email;
-    dto.login = row.login;
-    dto.id = row.id;
-    dto.createdAt = row.created_at;
-    //dto.firstName = row.first_name;
-    //dto.lastName = row.last_name;
-
+    dto.id = user.id;
+    dto.login = user.login;
+    dto.email = user.email;
+    dto.createdAt = user.createdAt; // сверь со своим mapRowToView, есть ли там ещё поля
     return dto;
   }
 }

@@ -3,13 +3,16 @@ export class MeViewDto {
   login: string;
   userId: string;
 
-  //маппер принимает строку таблицы users (snake_case)
-  static mapRowToView(row: any): MeViewDto {
+  static mapToView(user: {
+    id: string;
+    login: string;
+    email: string;
+    createdAt: Date;
+  }): MeViewDto {
     const dto = new MeViewDto();
-
-    dto.email = row.email;
-    dto.login = row.login;
-    dto.userId = row.id;
+    dto.userId = user.id;
+    dto.login = user.login;
+    dto.email = user.email;
 
     return dto;
   }
