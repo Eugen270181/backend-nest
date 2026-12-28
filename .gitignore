@@ -15,6 +15,9 @@ lerna-debug.log*
 # OS
 .DS_Store
 
+# Project files tree
+repomix-output.xml
+
 # Tests
 /coverage
 /.nyc_output

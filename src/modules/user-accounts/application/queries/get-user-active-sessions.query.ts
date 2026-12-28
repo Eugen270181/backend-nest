@@ -1,5 +1,5 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import { SessionViewDto } from '../../api/view-dto/session-view.dto';
+import { SessionViewDto } from '../../api/view-dto/session.view-dto';
 import { SessionsQueryRepository } from '../../infrastructure/query/sessions.query-repository';
 import { CoreConfig } from '../../../../core/core.config';
 

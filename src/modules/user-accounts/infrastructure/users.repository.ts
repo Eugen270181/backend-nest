@@ -4,6 +4,7 @@ import { DataSource, Repository } from 'typeorm';
 import { User, UserDocument } from '../domain/user.entity';
 import { CoreConfig } from '../../../core/core.config';
 import { UserOrmEntity } from './user.orm-entity';
+import { SessionOrmEntity } from './session.orm-entity';
 
 @Injectable()
 export class UsersRepository {
@@ -107,8 +108,7 @@ export class UsersRepository {
       // A concurrent request may already have consumed the code; report failure without changing sessions.
       if (!result.affected) return false;
 
-      // Пока нет SessionOrmEntity — оставляем raw SQL внутри той же транзакции
-      await manager.query('DELETE FROM sessions WHERE user_id = $1', [user.id]);
+      await manager.delete(SessionOrmEntity, { userId: user.id });
       return true;
     });
   }

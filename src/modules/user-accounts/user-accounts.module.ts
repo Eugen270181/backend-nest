@@ -52,6 +52,7 @@ import { LogoutUserUseCase } from './application/usecases/logout-user.usecase';
 import { UserAccountsConfig } from './user-accounts.config';
 import { CoreConfig } from '../../core/core.config';
 import { UserOrmEntity } from './infrastructure/user.orm-entity';
+import { SessionOrmEntity } from './infrastructure/session.orm-entity';
 
 const services = [AuthValidationService, UserValidationService, CryptoService];
 const configs = [UserAccountsConfig];
@@ -99,7 +100,7 @@ const commandHandlers = [
 @Module({
   imports: [
     CqrsModule,
-    TypeOrmModule.forFeature([UserOrmEntity]),
+    TypeOrmModule.forFeature([UserOrmEntity, SessionOrmEntity]),
     //если в системе несколько токенов (например, access и refresh) с разными опциями (время жизни, секрет)
     //можно переопределить опции при вызове метода jwt.service.sign
     //или написать свой tokens сервис (адаптер), где эти опции будут уже учтены

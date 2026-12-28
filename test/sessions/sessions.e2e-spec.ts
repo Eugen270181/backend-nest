@@ -13,12 +13,12 @@ import {
 } from '../auth/util/createGetAuth';
 import request from 'supertest';
 import { AuthCredentials, createUsersBySa } from '../users/util/createGetUsers';
-import { SessionViewDto } from '../../src/modules/user-accounts/api/view-dto/session-view.dto';
 import { fullPathTo } from '../getFullPath';
 import { routerPaths } from '../../src/core/constants/router-paths';
 import { UserAccountsConfig } from '../../src/modules/user-accounts/user-accounts.config';
 import { initTestApp } from '../init-test-app';
 import { INestApplication } from '@nestjs/common';
+import { SessionViewDto } from '../../src/modules/user-accounts/api/view-dto/session.view-dto';
 
 describe('<<SECURITY>> ENDPOINTS TESTING!!!(e2e)', () => {
   let app: INestApplication;

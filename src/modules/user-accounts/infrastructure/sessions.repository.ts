@@ -1,28 +1,31 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Not, Repository } from 'typeorm';
 import { Session, SessionDocument } from '../domain/session.entity';
 import { CoreConfig } from '../../../core/core.config';
+import { SessionOrmEntity } from './session.orm-entity';
 
 @Injectable()
 export class SessionsRepository {
   constructor(
     private coreConfig: CoreConfig,
-    private readonly dataSource: DataSource,
+    @InjectRepository(SessionOrmEntity)
+    private readonly sessionsOrmRepo: Repository<SessionOrmEntity>,
   ) {
     if (this.coreConfig.IOC_LOG) console.log('SessionsRepository created');
   }
 
-  //строка таблицы (snake_case) -> доменная сущность (camelCase)
-  private mapToSession(row: any): Session {
+  // ORM-сущность -> доменная сущность
+  private mapToSession(orm: SessionOrmEntity): Session {
     const session = new Session();
 
-    session.deviceId = row.device_id;
-    session.userId = row.user_id;
-    session.ip = row.ip;
-    session.title = row.title;
-    session.tokenVersion = row.token_version;
-    session.lastActiveDate = row.last_active_date;
-    session.expDate = row.exp_date;
+    session.deviceId = orm.deviceId;
+    session.userId = orm.userId;
+    session.ip = orm.ip;
+    session.title = orm.title;
+    session.tokenVersion = orm.tokenVersion;
+    session.lastActiveDate = orm.lastActiveDate;
+    session.expDate = orm.expDate;
 
     return session;
   }
@@ -31,25 +34,17 @@ export class SessionsRepository {
   //логин -> INSERT новой сессии, refresh той же сессии -> DO UPDATE
   //(аналог прежнего sessionDocument.save(), который сам решал insert/update)
   async save(session: SessionDocument): Promise<void> {
-    await this.dataSource.query(
-      `INSERT INTO sessions
-         (device_id, user_id, ip, title, token_version, last_active_date, exp_date)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (device_id) DO UPDATE SET
-         ip = EXCLUDED.ip,
-         title = EXCLUDED.title,
-         token_version = EXCLUDED.token_version,
-         last_active_date = EXCLUDED.last_active_date,
-         exp_date = EXCLUDED.exp_date`,
-      [
-        session.deviceId,
-        session.userId,
-        session.ip,
-        session.title,
-        session.tokenVersion,
-        session.lastActiveDate,
-        session.expDate,
-      ],
+    await this.sessionsOrmRepo.upsert(
+      {
+        deviceId: session.deviceId,
+        userId: session.userId,
+        ip: session.ip,
+        title: session.title,
+        tokenVersion: session.tokenVersion,
+        lastActiveDate: session.lastActiveDate,
+        expDate: session.expDate,
+      },
+      ['deviceId'],
     );
   }
 
@@ -65,39 +60,35 @@ export class SessionsRepository {
     lastActiveDate: Date,
     expDate: Date,
   ): Promise<boolean> {
-    const [rows] = await this.dataSource.query(
-      `UPDATE sessions
-       SET token_version = $4,
-           last_active_date = $5,
-           exp_date = $6
-       WHERE device_id = $1
-         AND user_id = $2
-         AND token_version = $3
-         AND exp_date > now()
-       RETURNING device_id`,
-      [
-        deviceId,
-        userId,
-        expectedTokenVersion,
-        newTokenVersion,
+    const result = await this.sessionsOrmRepo
+      .createQueryBuilder()
+      .update(SessionOrmEntity)
+      .set({
+        tokenVersion: newTokenVersion,
         lastActiveDate,
         expDate,
-      ],
-    );
+      })
+      .where('device_id = :deviceId', { deviceId })
+      .andWhere('user_id = :userId', { userId })
+      .andWhere('token_version = :expectedTokenVersion', {
+        expectedTokenVersion,
+      })
+      .andWhere('exp_date > NOW()')
+      .execute();
 
-    return rows.length > 0;
+    return (result.affected ?? 0) > 0;
   }
 
   async findSessionById(deviceId: string): Promise<SessionDocument | null> {
     try {
-      const rows = await this.dataSource.query(
-        'SELECT * FROM sessions WHERE device_id = $1 LIMIT 1',
-        [deviceId],
-      );
-      return rows.length ? this.mapToSession(rows[0]) : null;
+      const orm = await this.sessionsOrmRepo.findOneBy({ deviceId });
+      return orm ? this.mapToSession(orm) : null;
     } catch (e) {
       //22P02 = invalid_text_representation (невалидный uuid) — аналог CastError в Mongo
-      if ((e as { code?: string })?.code === '22P02') return null;
+      const pgCode =
+        (e as { driverError?: { code?: string } })?.driverError?.code ??
+        (e as { code?: string })?.code;
+      if (pgCode === '22P02') return null;
       throw e; //обрыв коннекта и пр. → 500
     }
   }
@@ -107,27 +98,18 @@ export class SessionsRepository {
     deviceId: string,
     userId: string,
   ): Promise<boolean> {
-    //RETURNING device_id — чтобы узнать количество удалённых строк
-    //(замена прежнего result.deletedCount)
-    const [rows] = await this.dataSource.query(
-      `DELETE FROM sessions
-       WHERE device_id = $1 AND user_id = $2
-       RETURNING device_id`,
-      [deviceId, userId],
-    );
-    return rows.length > 0;
+    const result = await this.sessionsOrmRepo.delete({ deviceId, userId });
+    return (result.affected ?? 0) > 0;
   }
 
   async DeleteUserSessionsExcCur(
     deviceId: string,
     userId: string,
   ): Promise<boolean> {
-    const [rows] = await this.dataSource.query(
-      `DELETE FROM sessions
-       WHERE user_id = $2 AND device_id <> $1
-       RETURNING device_id`,
-      [deviceId, userId],
-    );
-    return rows.length > 0;
+    const result = await this.sessionsOrmRepo.delete({
+      userId,
+      deviceId: Not(deviceId),
+    });
+    return (result.affected ?? 0) > 0;
   }
 }

@@ -15,9 +15,9 @@ import {
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { DeleteUserSessionByIdCommand } from '../application/usecases/sessions/delete-user-session-by-id-use.case';
 import { GetUserActiveSessionsQuery } from '../application/queries/get-user-active-sessions.query';
-import { SessionViewDto } from './view-dto/session-view.dto';
 import { DeleteUserSessionsExcCurCommand } from '../application/usecases/sessions/delete-user-sessions-exc-cur-use.case';
 import { CoreConfig } from '../../../core/core.config';
+import { SessionViewDto } from './view-dto/session.view-dto';
 
 @UseGuards(JwtRefreshAuthGuard)
 @Controller('security')
